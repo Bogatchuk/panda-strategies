@@ -183,7 +183,7 @@ function bars(items, max) {
 let cur = null, tfSel = null, comboSel = 'DUO';
 function chips() {
   const c = document.getElementById('chips'); c.innerHTML = '';
-  [...D.order, 'COMBO'].forEach((k) => {
+  [...D.order, ...(D.combo ? ['COMBO'] : [])].forEach((k) => {
     const b = $(`<button class="chip${k === cur ? ' on' : ''}">${k === 'COMBO' ? 'Комбо' : esc(D.strats[k].name)}</button>`);
     b.onclick = () => go(k); c.appendChild(b);
   });
@@ -210,7 +210,7 @@ function strat(s) {
     <h2>Условия входа и выхода</h2><div class="card">${mods}${S.modnote ? `<p class="muted" style="margin:10px 0 0">${esc(S.modnote)}</p>` : ''}</div>
     <h2>Пример сделки</h2><div class="card setup">${candles(S.setup.chart)}<div class="cap"><b>${esc(S.setup.title)}</b><p class="p muted" style="margin-top:4px">${esc(S.setup.text)}</p></div></div>
     <h2>Монеты за последний год · ${tf}</h2><div class="card">${bars(coins.map(([c, v]) => [c, v.R, `WR ${v.wr.toFixed(0)}%`]), cmax)}</div>
-    <h2>По годам · ${tf}</h2><div class="card">${bars(yrs.map(([y, v]) => [y, v]), ymax)}<p class="muted" style="margin:6px 0 0">2026 — по 14.11</p></div>
+    <h2>По годам · ${tf}</h2><div class="card">${bars(yrs.map(([y, v]) => [y, v]), ymax)}<p class="muted" style="margin:6px 0 0">2026 — по ${esc(D.yend || '14.11')}</p></div>
     <h2>Все таймфреймы</h2><div class="card scroll"><table class="tbl"><thead><tr><th>ТФ</th><th>сд./день</th><th>WR</th><th>за год</th><th>просадка</th><th>мес. +</th><th>стаб.</th></tr></thead><tbody>${rows}</tbody></table></div>`;
   P.querySelectorAll('.seg button').forEach((b) => b.onclick = () => { tfSel = b.dataset.tf; strat(s); haptic(); });
 }
@@ -236,8 +236,8 @@ function render() { chips(); cur === 'COMBO' ? combo() : strat(cur); }
 function go(k) { if (k !== cur) { tfSel = null; window.scrollTo(0, 0); } cur = k; history.replaceState(null, '', '?s=' + k + location.hash); render(); haptic(); }
 
 const q = new URLSearchParams(location.search).get('s');
-cur = q && (D.strats[q] || q === 'COMBO') ? q : D.order[0];
-document.getElementById('foot').innerHTML = `Бэктест на BTC, ETH, SOL, HYPE, ZEC (фьючерсы Binance). Последний год — 14.11.2025–14.11.2026, история — с 2022. Риск 1% на сделку: 1R = 1% депозита. Комиссия ${D.fee} (вход лимиткой + выход по рынку) уже вычтена; в боте статистика считается с вашей комиссией. Стабильность = меньшее из «прибыль/просадка» за год и за историю × доля месяцев в плюсе. Это бэктест, не гарантия. · <a href="https://t.me/OfficialPandaTrades">@OfficialPandaTrades</a> · обновлено ${D.updated}`;
+cur = q && (D.strats[q] || (q === 'COMBO' && D.combo)) ? q : D.order[0];
+document.getElementById('foot').innerHTML = `Бэктест на BTC, ETH, SOL, HYPE, ZEC (фьючерсы Binance), одна позиция на монету — как «Макс. позиций = 1» в TradingView. Последний год — ${D.ystart || '14.11.2025'}–${D.tend || '14.11.2026'}, история — с 03.2022. Риск 1% на сделку: 1R = 1% депозита. Комиссия ${D.fee} (вход лимиткой + выход по рынку) уже вычтена; в боте статистика считается с вашей комиссией. Стабильность = меньшее из «прибыль/просадка» за год и за историю × доля месяцев в плюсе. Это бэктест, не гарантия. · <a href="https://t.me/OfficialPandaTrades">@OfficialPandaTrades</a> · обновлено ${D.updated}`;
 setup(); render();
 let rt; window.addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(render, 150); });
 </script>
