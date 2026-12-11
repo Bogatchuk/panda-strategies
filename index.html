@@ -183,8 +183,8 @@ function bars(items, max) {
 let cur = null, tfSel = null, comboSel = 'DUO';
 function chips() {
   const c = document.getElementById('chips'); c.innerHTML = '';
-  [...D.order, ...(D.combo ? ['COMBO'] : [])].forEach((k) => {
-    const b = $(`<button class="chip${k === cur ? ' on' : ''}">${k === 'COMBO' ? 'Комбо' : esc(D.strats[k].name)}</button>`);
+  [...(D.bot ? ['BOT'] : []), ...D.order, ...(D.combo ? ['COMBO'] : [])].forEach((k) => {
+    const b = $(`<button class="chip${k === cur ? ' on' : ''}">${k === 'COMBO' ? 'Комбо' : k === 'BOT' ? '🐼 Бот' : esc(D.strats[k].name)}</button>`);
     b.onclick = () => go(k); c.appendChild(b);
   });
   const on = c.querySelector('.on'); if (on) on.scrollIntoView({inline: 'center', block: 'nearest'});
@@ -231,13 +231,44 @@ function combo() {
   document.querySelectorAll('.cb').forEach((el) => el.onclick = () => { comboSel = el.dataset.k; combo(); haptic(); });
 }
 
+let modeSel = null;
+function bot() {
+  const B = D.bot, k = modeSel && B.modes[modeSel] ? modeSel : B.order[0], m = B.modes[k];
+  const seg = B.order.map((x) => `<button data-m="${x}" class="${x === k ? 'on' : ''}">${esc(B.modes[x].name)}</button>`).join('');
+  const rows = m.rows.map((r) => `<tr><td>${r.tf}</td><td style="text-align:left">${esc(r.s)}</td><td>${r.n}</td><td>${r.wr.toFixed(0)}%</td><td class="${cls(r.R)}">${sg(r.R)}R</td><td>${r.dd.toFixed(0)}R</td><td>${r.mpos}/${r.mn}</td><td><span class="badge ${bcls(r.lab)}">${r.stab}</span></td></tr>`).join('');
+  const t = m.tot;
+  const list = (L) => L.map(([h, p]) => `<div class="mod"><h4>${esc(h)}</h4><p class="p">${esc(p)}</p></div>`).join('');
+  const strs = D.order.map((s) => `<div class="cb" data-s="${s}"><div class="t"><b>${esc(D.strats[s].name)}</b><span class="muted">★ ${esc(D.strats[s].best)}</span></div><div class="s"><span>${esc(D.strats[s].one)}</span></div></div>`).join('');
+  document.getElementById('page').innerHTML = `
+    <div class="hero"><div class="brand">Panda Trades · бот</div><h1>${esc(B.title)}</h1><p class="lead">${esc(B.lead)}</p>
+      <div class="meta">Обновлено ${esc(D.updated)}</div></div>
+    <h2>Как работает</h2><div class="card">${list(B.how)}</div>
+    <h2>Режимы</h2><div class="seg">${seg}</div>
+    <div class="card"><p class="p">${esc(m.txt)}</p>
+      <div class="grid" style="margin-top:12px">
+        <div class="kpi"><b class="${cls(t.R)}">${sg(t.R)}R</b><span>за последний год, все ТФ</span></div>
+        <div class="kpi"><b>${t.n}</b><span>сделок за год, 5 монет</span></div>
+        <div class="kpi"><b>${t.wr.toFixed(0)}%</b><span>сделок в плюс</span></div>
+        <div class="kpi"><b>${t.dd.toFixed(0)}R</b><span>макс. просадка (все ТФ вместе)</span></div>
+        <div class="kpi"><b>${t.pf}</b><span>профит-фактор</span></div>
+        <div class="kpi"><b>${t.mpos} из ${t.mn}</b><span>месяцев в плюсе</span></div></div></div>
+    <div class="card"><h3>Кривая прибыли · ${esc(m.name)}</h3><div class="muted" style="margin-bottom:8px">Все ТФ режима вместе, 5 монет, с 2022 года, комиссия ${D.fee}</div>${chart(m.curve, D.y0)}</div>
+    <div class="card scroll"><table class="tbl"><thead><tr><th>ТФ</th><th style="text-align:left">стратегия</th><th>сделок</th><th>WR</th><th>за год</th><th>просадка</th><th>мес. +</th><th>стаб.</th></tr></thead><tbody>${rows}</tbody></table>
+      <p class="muted" style="margin:8px 0 0">Последний год ${esc(D.ystart)}–${esc(D.tend)}, комиссия ${D.fee}.</p></div>
+    <div class="card"><p class="p muted" style="margin:0">${esc(B.hidden)}</p></div>
+    <h2>Настройки в /menu</h2><div class="card">${list(B.menu)}</div>
+    <h2>Стратегии</h2><div class="combo">${strs}</div>`;
+  document.querySelectorAll('.seg button').forEach((b) => b.onclick = () => { modeSel = b.dataset.m; bot(); haptic(); });
+  document.querySelectorAll('.cb[data-s]').forEach((el) => el.onclick = () => go(el.dataset.s));
+}
+
 function haptic() { try { tg && tg.HapticFeedback && tg.HapticFeedback.selectionChanged(); } catch (e) {} }
-function render() { chips(); cur === 'COMBO' ? combo() : strat(cur); }
+function render() { chips(); cur === 'COMBO' ? combo() : cur === 'BOT' ? bot() : strat(cur); }
 function go(k) { if (k !== cur) { tfSel = null; window.scrollTo(0, 0); } cur = k; history.replaceState(null, '', '?s=' + k + location.hash); render(); haptic(); }
 
 const q = new URLSearchParams(location.search).get('s');
-cur = q && (D.strats[q] || (q === 'COMBO' && D.combo)) ? q : D.order[0];
-document.getElementById('foot').innerHTML = `Бэктест на BTC, ETH, SOL, HYPE, ZEC (фьючерсы Binance), одна позиция на монету — как «Макс. позиций = 1» в TradingView. Последний год — ${D.ystart || '14.11.2025'}–${D.tend || '14.11.2026'}, история — с 03.2022. Риск 1% на сделку: 1R = 1% депозита. Комиссия ${D.fee} (вход лимиткой + выход по рынку) уже вычтена; в боте статистика считается с вашей комиссией. Стабильность = меньшее из «прибыль/просадка» за год и за историю × доля месяцев в плюсе. Это бэктест, не гарантия. · <a href="https://t.me/OfficialPandaTrades">@OfficialPandaTrades</a> · обновлено ${D.updated}`;
+cur = q && (D.strats[q] || (q === 'COMBO' && D.combo) || (q === 'BOT' && D.bot)) ? q : (D.bot ? 'BOT' : D.order[0]);
+document.getElementById('foot').innerHTML = `Бэктест на BTC, ETH, SOL, HYPE, ZEC (фьючерсы Binance), без лимита сделок: каждый сигнал — отдельная сделка, лонги и шорты независимо (как скрипты [Безлимит] в TradingView). Последний год — ${D.ystart || '14.11.2025'}–${D.tend || '14.11.2026'}, история — с 03.2022. Риск 1% на сделку: 1R = 1% депозита. Комиссия ${D.fee} (вход лимиткой + выход по рынку) уже вычтена; в боте статистика считается с вашей комиссией. Стабильность = меньшее из «прибыль/просадка» за год и за историю × доля месяцев в плюсе. Это бэктест, не гарантия. · <a href="https://t.me/OfficialPandaTrades">@OfficialPandaTrades</a> · обновлено ${D.updated}`;
 setup(); render();
 let rt; window.addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(render, 150); });
 </script>
